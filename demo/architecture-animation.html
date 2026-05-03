@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookMyShow - Architecture Flow</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    font-family: 'Segoe UI', sans-serif;
+    color: white;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .title {
+    text-align: center;
+    padding: 20px;
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, #e23744, #ff6b6b, #ffd93d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: fadeIn 1s ease;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 20px;
+  }
+
+  .canvas {
+    position: relative;
+    width: 1000px;
+    height: 520px;
+    margin: 0 auto;
+  }
+
+  .service {
+    position: absolute;
+    width: 150px;
+    padding: 15px;
+    border-radius: 12px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.8rem;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+    cursor: default;
+  }
+
+  .service.show { opacity: 1; transform: scale(1); }
+  .service:hover { transform: scale(1.08); z-index: 10; }
+
+  .service .icon { font-size: 2rem; margin-bottom: 8px; }
+  .service .port { font-size: 0.65rem; opacity: 0.7; margin-top: 4px; }
+
+  .react { background: linear-gradient(135deg, #61dafb, #21a1f1); top: 10px; left: 420px; }
+  .gateway { background: linear-gradient(135deg, #f39c12, #e67e22); top: 130px; left: 420px; }
+  .eureka { background: linear-gradient(135deg, #9b59b6, #8e44ad); top: 130px; left: 50px; }
+  .event-svc { background: linear-gradient(135deg, #27ae60, #2ecc71); top: 280px; left: 180px; }
+  .booking-svc { background: linear-gradient(135deg, #e23744, #c0392b); top: 280px; left: 420px; }
+  .notif-svc { background: linear-gradient(135deg, #3498db, #2980b9); top: 280px; left: 660px; }
+  .kafka { background: linear-gradient(135deg, #2c3e50, #34495e); top: 430px; left: 420px; width: 160px; }
+  .mongodb1 { background: linear-gradient(135deg, #4db33d, #3d8b31); top: 430px; left: 180px; width: 130px; font-size: 0.7rem; }
+  .mongodb2 { background: linear-gradient(135deg, #4db33d, #3d8b31); top: 430px; left: 660px; width: 130px; font-size: 0.7rem; }
+
+  /* Animated arrows */
+  .arrow {
+    position: absolute;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .arrow.show { opacity: 1; }
+
+  .arrow svg { overflow: visible; }
+
+  .flow-line {
+    stroke-dasharray: 8;
+    animation: dash 1s linear infinite;
+  }
+
+  @keyframes dash {
+    to { stroke-dashoffset: -16; }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Data packet animation */
+  .packet {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    opacity: 0;
+    z-index: 20;
+  }
+
+  @keyframes moveDown {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0.5; transform: translateY(100px); }
+  }
+
+  @keyframes moveRight {
+    0% { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0.5; transform: translateX(180px); }
+  }
+
+  /* Step indicator */
+  .step-box {
+    position: absolute;
+    bottom: -70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 12px;
+    padding: 12px 25px;
+    font-size: 0.9rem;
+    text-align: center;
+    min-width: 600px;
+    opacity: 0;
+    transition: all 0.5s ease;
+  }
+
+  .step-box.show { opacity: 1; }
+  .step-box .step-num { color: #ffd93d; font-weight: 700; }
+
+  .pulse {
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(226,55,68,0.4); }
+    50% { box-shadow: 0 0 0 15px rgba(226,55,68,0); }
+  }
+
+  .tech-badges {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    max-width: 300px;
+    justify-content: flex-end;
+  }
+
+  .tech-badge {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 4px 10px;
+    border-radius: 15px;
+    font-size: 0.65rem;
+    opacity: 0;
+    animation: fadeIn 0.5s ease forwards;
+  }
+
+  .controls {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .ctrl-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+
+  .play-btn { background: #e23744; color: white; }
+  .play-btn:hover { background: #c1272d; }
+  .reset-btn { background: rgba(255,255,255,0.15); color: white; }
+  .reset-btn:hover { background: rgba(255,255,255,0.25); }
+
+  .line-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1000px;
+    height: 520px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .service { z-index: 5; }
+</style>
+</head>
+<body>
+
+<div class="title">BookMyShow - Microservices Architecture</div>
+<div class="subtitle">Event-Driven Booking Platform | Real-time Flow Visualization</div>
+
+<div class="tech-badges">
+  <span class="tech-badge" style="animation-delay:0.2s">Java 21</span>
+  <span class="tech-badge" style="animation-delay:0.4s">Spring Boot</span>
+  <span class="tech-badge" style="animation-delay:0.6s">Spring Cloud</span>
+  <span class="tech-badge" style="animation-delay:0.8s">MongoDB</span>
+  <span class="tech-badge" style="animation-delay:1s">Apache Kafka</span>
+  <span class="tech-badge" style="animation-delay:1.2s">React 18</span>
+</div>
+
+<div class="canvas" id="canvas">
+  <!-- SVG Lines -->
+  <svg class="line-svg" id="lines"></svg>
+
+  <!-- Services -->
+  <div class="service react" id="react">
+    <div class="icon">&#9883;</div>
+    React Frontend
+    <div class="port">Port 3000</div>
+  </div>
+
+  <div class="service gateway" id="gateway">
+    <div class="icon">&#9741;</div>
+    API Gateway
+    <div class="port">Port 8080</div>
+  </div>
+
+  <div class="service eureka" id="eureka">
+    <div class="icon">&#9201;</div>
+    Service Registry
+    <div class="port">Eureka 8761</div>
+  </div>
+
+  <div class="service event-svc" id="event-svc">
+    <div class="icon">&#127916;</div>
+    Event Service
+    <div class="port">Port 8081</div>
+  </div>
+
+  <div class="service booking-svc" id="booking-svc">
+    <div class="icon">&#127915;</div>
+    Booking Service
+    <div class="port">Port 8082</div>
+  </div>
+
+  <div class="service notif-svc" id="notif-svc">
+    <div class="icon">&#128276;</div>
+    Notification Service
+    <div class="port">Port 8083</div>
+  </div>
+
+  <div class="service kafka" id="kafka">
+    <div class="icon">&#9889;</div>
+    Apache Kafka
+    <div class="port">booking-events topic</div>
+  </div>
+
+  <div class="service mongodb1" id="mongodb1">
+    <div class="icon">&#128450;</div>
+    MongoDB<br>events / bookings
+  </div>
+
+  <div class="service mongodb2" id="mongodb2">
+    <div class="icon">&#128450;</div>
+    MongoDB<br>notifications
+  </div>
+
+  <div class="step-box" id="step-box">
+    <span class="step-num" id="step-num">Step 1:</span>
+    <span id="step-text">User browses events on React frontend</span>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="ctrl-btn reset-btn" onclick="resetDemo()">Reset</button>
+  <button class="ctrl-btn play-btn" onclick="startDemo()" id="playBtn">&#9654; Play Flow</button>
+</div>
+
+<script>
+const services = ['eureka', 'react', 'gateway', 'event-svc', 'booking-svc', 'notif-svc', 'kafka', 'mongodb1', 'mongodb2'];
+const stepBox = document.getElementById('step-box');
+const stepNum = document.getElementById('step-num');
+const stepText = document.getElementById('step-text');
+
+const steps = [
+  { highlight: ['react'], step: 'Step 1:', text: 'User searches "Arijit Singh Concert" on React Frontend' },
+  { highlight: ['react', 'gateway'], step: 'Step 2:', text: 'Request goes through API Gateway (single entry point)' },
+  { highlight: ['gateway', 'event-svc'], step: 'Step 3:', text: 'Gateway routes to Event Service - returns matching events' },
+  { highlight: ['event-svc', 'mongodb1'], step: 'Step 4:', text: 'Event Service fetches from MongoDB with Java 8 Stream filtering' },
+  { highlight: ['react'], step: 'Step 5:', text: 'User selects seats A1, A2, A3 and clicks "Book Now"' },
+  { highlight: ['gateway', 'booking-svc'], step: 'Step 6:', text: 'Booking Service validates seats via WebClient call to Event Service' },
+  { highlight: ['booking-svc', 'mongodb1'], step: 'Step 7:', text: 'CompletableFuture.supplyAsync() creates booking in MongoDB' },
+  { highlight: ['booking-svc', 'kafka'], step: 'Step 8:', text: 'Kafka Producer publishes "BOOKING_CONFIRMED" event' },
+  { highlight: ['kafka', 'notif-svc'], step: 'Step 9:', text: 'Notification Service consumes Kafka event asynchronously' },
+  { highlight: ['notif-svc', 'mongodb2'], step: 'Step 10:', text: 'Notification saved: "Booking CONFIRMED - 3 seats - Rs.4500"' },
+  { highlight: ['eureka'], step: 'Done!', text: 'All services registered in Eureka - fully decoupled microservices!' },
+];
+
+let currentStep = 0;
+let isPlaying = false;
+let timer;
+
+function showServices() {
+  let delay = 0;
+  services.forEach(id => {
+    setTimeout(() => {
+      document.getElementById(id).classList.add('show');
+    }, delay);
+    delay += 150;
+  });
+}
+
+function highlightStep(stepIdx) {
+  // Remove all highlights
+  services.forEach(id => {
+    document.getElementById(id).style.boxShadow = '0 5px 25px rgba(0,0,0,0.3)';
+    document.getElementById(id).style.border = 'none';
+  });
+
+  const s = steps[stepIdx];
+  s.highlight.forEach(id => {
+    document.getElementById(id).style.boxShadow = '0 0 0 3px #ffd93d, 0 0 30px rgba(255,217,61,0.4)';
+    document.getElementById(id).style.border = '2px solid #ffd93d';
+  });
+
+  stepNum.textContent = s.step;
+  stepText.textContent = s.text;
+  stepBox.classList.add('show');
+}
+
+function startDemo() {
+  if (isPlaying) return;
+  isPlaying = true;
+  document.getElementById('playBtn').textContent = 'Playing...';
+  currentStep = 0;
+  highlightStep(0);
+
+  timer = setInterval(() => {
+    currentStep++;
+    if (currentStep >= steps.length) {
+      clearInterval(timer);
+      isPlaying = false;
+      document.getElementById('playBtn').textContent = '&#9654; Play Again';
+      return;
+    }
+    highlightStep(currentStep);
+  }, 2500);
+}
+
+function resetDemo() {
+  clearInterval(timer);
+  isPlaying = false;
+  currentStep = 0;
+  document.getElementById('playBtn').innerHTML = '&#9654; Play Flow';
+  stepBox.classList.remove('show');
+  services.forEach(id => {
+    document.getElementById(id).style.boxShadow = '0 5px 25px rgba(0,0,0,0.3)';
+    document.getElementById(id).style.border = 'none';
+  });
+}
+
+// Auto-show services on load
+setTimeout(showServices, 500);
+</script>
+
+</body>
+</html>

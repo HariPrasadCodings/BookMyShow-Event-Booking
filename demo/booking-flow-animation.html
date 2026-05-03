@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookMyShow - Live Booking Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    font-family: 'Segoe UI', sans-serif;
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #e23744, #c1272d);
+    width: 100%;
+    padding: 15px 30px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  .demo-container {
+    width: 900px;
+    margin: 30px auto;
+    position: relative;
+  }
+
+  /* Phone mockup */
+  .phone {
+    width: 360px;
+    height: 640px;
+    background: #16213e;
+    border-radius: 30px;
+    border: 3px solid #333;
+    margin: 0 auto;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .phone-header {
+    background: linear-gradient(135deg, #e23744, #c1272d);
+    padding: 12px 15px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .phone-content {
+    padding: 15px;
+    height: calc(100% - 44px);
+    overflow-y: auto;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; animation: slideIn 0.4s ease; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Screen 1: Events */
+  .event-item {
+    background: rgba(255,255,255,0.08);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s;
+    opacity: 0;
+    animation: fadeUp 0.5s ease forwards;
+  }
+
+  .event-item:nth-child(1) { animation-delay: 0.2s; }
+  .event-item:nth-child(2) { animation-delay: 0.4s; }
+  .event-item:nth-child(3) { animation-delay: 0.6s; }
+
+  .event-item:hover { transform: scale(1.02); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .event-img {
+    height: 100px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+  }
+
+  .event-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.65rem;
+    font-weight: 600;
+  }
+
+  .event-info { padding: 10px; }
+  .event-info h4 { font-size: 0.85rem; margin-bottom: 4px; }
+  .event-info p { font-size: 0.7rem; color: rgba(255,255,255,0.6); }
+  .event-price { color: #e23744; font-weight: 700; font-size: 0.85rem; margin-top: 5px; }
+
+  /* Screen 2: Seats */
+  .seat-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin: 15px 0; justify-items: center; }
+
+  .seat-cell {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    font-size: 0.55rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .seat-available { background: rgba(39,174,96,0.3); border: 1px solid #27ae60; color: #27ae60; }
+  .seat-selected { background: #3498db; border: 1px solid #3498db; color: white; animation: pop 0.3s ease; }
+  .seat-booked { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.3); }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+
+  .screen-label {
+    background: rgba(255,255,255,0.1);
+    text-align: center;
+    padding: 5px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 10px;
+  }
+
+  .booking-summary {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 15px;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 0.8rem;
+  }
+
+  .summary-total { font-weight: 700; color: #ffd93d; font-size: 1rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px; margin-top: 5px; }
+
+  .book-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #e23744, #c1272d);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: transform 0.2s;
+  }
+
+  .book-btn:hover { transform: scale(1.02); }
+
+  /* Screen 3: Confirmation */
+  .success-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #27ae60, #2ecc71);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    margin: 30px auto 20px;
+    animation: successPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes successPop {
+    0% { transform: scale(0); }
+    100% { transform: scale(1); }
+  }
+
+  .confirm-title { text-align: center; font-size: 1.2rem; font-weight: 700; margin-bottom: 5px; }
+  .confirm-subtitle { text-align: center; font-size: 0.8rem; color: rgba(255,255,255,0.6); margin-bottom: 20px; }
+
+  .confirm-details {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 15px;
+  }
+
+  .confirm-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.8rem; }
+  .confirm-label { color: rgba(255,255,255,0.5); }
+
+  /* Side panel - service logs */
+  .log-panel {
+    position: absolute;
+    right: -20px;
+    top: 0;
+    width: 260px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 12px;
+    padding: 15px;
+    border: 1px solid rgba(255,255,255,0.1);
+    max-height: 640px;
+    overflow-y: auto;
+  }
+
+  .log-panel h3 { font-size: 0.85rem; margin-bottom: 12px; color: #ffd93d; }
+
+  .log-entry {
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border-radius: 6px;
+    font-size: 0.65rem;
+    opacity: 0;
+    animation: logIn 0.4s ease forwards;
+    font-family: 'Courier New', monospace;
+  }
+
+  @keyframes logIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .log-gateway { background: rgba(243,156,18,0.15); border-left: 3px solid #f39c12; }
+  .log-event { background: rgba(46,204,113,0.15); border-left: 3px solid #2ecc71; }
+  .log-booking { background: rgba(226,55,68,0.15); border-left: 3px solid #e23744; }
+  .log-kafka { background: rgba(52,73,94,0.15); border-left: 3px solid #95a5a6; }
+  .log-notif { background: rgba(52,152,219,0.15); border-left: 3px solid #3498db; }
+  .log-success { background: rgba(46,204,113,0.15); border-left: 3px solid #27ae60; }
+
+  .log-svc { font-weight: 700; display: block; margin-bottom: 2px; }
+
+  .controls {
+    position: fixed;
+    bottom: 20px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .ctrl-btn {
+    padding: 12px 25px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .play-btn { background: #e23744; color: white; font-size: 0.9rem; }
+  .play-btn:hover { background: #c1272d; }
+  .reset-btn { background: rgba(255,255,255,0.15); color: white; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  &#127915; BookMyShow - Live Booking Flow Demo
+</div>
+
+<div class="demo-container">
+  <div style="display: flex; gap: 30px; justify-content: center;">
+    <!-- Phone -->
+    <div class="phone" id="phone">
+      <div class="phone-header">
+        <span>&#127915; BookMyShow</span>
+        <span>My Bookings</span>
+      </div>
+      <div class="phone-content">
+
+        <!-- Screen 1: Events List -->
+        <div class="screen active" id="screen1">
+          <div style="margin-bottom:12px; font-weight:600;">Discover Events</div>
+          <div class="event-item" onclick="goToScreen(2)">
+            <div class="event-img" style="background: linear-gradient(135deg, #e74c3c, #c0392b);">
+              <span class="event-badge" style="background:#e74c3c;">CONCERT</span>
+            </div>
+            <div class="event-info">
+              <h4>Arijit Singh Live Concert</h4>
+              <p>&#128205; Gachibowli Stadium, Hyderabad</p>
+              <p>&#128197; 20 Jul 2026, 7:00 PM</p>
+              <div class="event-price">Rs. 1,500 | 4,850 seats left</div>
+            </div>
+          </div>
+          <div class="event-item">
+            <div class="event-img" style="background: linear-gradient(135deg, #9b59b6, #8e44ad);">
+              <span class="event-badge" style="background:#9b59b6;">MOVIE</span>
+            </div>
+            <div class="event-info">
+              <h4>Avengers: Secret Wars</h4>
+              <p>&#128205; PVR IMAX, Hyderabad</p>
+              <p>&#128197; 15 Jun 2026, 6:30 PM</p>
+              <div class="event-price">Rs. 350 | 150 seats left</div>
+            </div>
+          </div>
+          <div class="event-item">
+            <div class="event-img" style="background: linear-gradient(135deg, #f39c12, #e67e22);">
+              <span class="event-badge" style="background:#f39c12;">COMEDY</span>
+            </div>
+            <div class="event-info">
+              <h4>Zakir Khan Comedy Night</h4>
+              <p>&#128205; Shilpakala Vedika</p>
+              <p>&#128197; 10 Aug 2026, 8:00 PM</p>
+              <div class="event-price">Rs. 800 | 320 seats left</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Screen 2: Seat Selection -->
+        <div class="screen" id="screen2">
+          <div style="font-weight:600; margin-bottom:5px;">Arijit Singh Live Concert</div>
+          <div style="font-size:0.7rem; color:rgba(255,255,255,0.5); margin-bottom:12px;">Select your seats</div>
+          <div class="screen-label">STAGE</div>
+          <div class="seat-grid" id="seatGrid"></div>
+          <div class="booking-summary">
+            <div class="summary-row"><span>Event</span><span>Arijit Singh Live</span></div>
+            <div class="summary-row"><span>Seats</span><span id="selectedSeats">None</span></div>
+            <div class="summary-row"><span>Tickets</span><span id="ticketCount">0</span></div>
+            <div class="summary-row summary-total"><span>Total</span><span id="totalAmt">Rs. 0</span></div>
+          </div>
+          <button class="book-btn" onclick="confirmBooking()">Confirm Booking</button>
+        </div>
+
+        <!-- Screen 3: Confirmation -->
+        <div class="screen" id="screen3">
+          <div class="success-icon">&#10003;</div>
+          <div class="confirm-title">Booking Confirmed!</div>
+          <div class="confirm-subtitle">Your tickets are booked successfully</div>
+          <div class="confirm-details">
+            <div class="confirm-row"><span class="confirm-label">Event</span><span>Arijit Singh Live</span></div>
+            <div class="confirm-row"><span class="confirm-label">Venue</span><span>Gachibowli Stadium</span></div>
+            <div class="confirm-row"><span class="confirm-label">Seats</span><span id="confirmSeats">A3, A4, A5</span></div>
+            <div class="confirm-row"><span class="confirm-label">Amount</span><span style="color:#ffd93d;">Rs. 4,500</span></div>
+            <div class="confirm-row"><span class="confirm-label">Status</span><span style="color:#2ecc71;">CONFIRMED</span></div>
+            <div class="confirm-row"><span class="confirm-label">Booking ID</span><span style="font-size:0.7rem;">#BMS-2026-0715</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Service Logs -->
+    <div class="log-panel" id="logPanel">
+      <h3>&#9889; Microservice Logs (Real-time)</h3>
+      <div id="logs"></div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="ctrl-btn reset-btn" onclick="resetDemo()">Reset</button>
+  <button class="ctrl-btn play-btn" onclick="startAutoDemo()" id="playBtn">&#9654; Auto Play Demo</button>
+</div>
+
+<script>
+const selectedSeats = new Set();
+const seatGrid = document.getElementById('seatGrid');
+const logsDiv = document.getElementById('logs');
+const rows = 'ABCDE';
+const bookedSeats = new Set(['A1','A2','B3','B7','C4','C5','D1','D8','E2','E6']);
+
+// Build seat grid
+for (let r = 0; r < 5; r++) {
+  for (let c = 1; c <= 8; c++) {
+    const label = rows[r] + c;
+    const seat = document.createElement('div');
+    seat.className = 'seat-cell ' + (bookedSeats.has(label) ? 'seat-booked' : 'seat-available');
+    seat.textContent = label;
+    seat.dataset.label = label;
+    if (!bookedSeats.has(label)) {
+      seat.onclick = () => toggleSeat(label, seat);
+    }
+    seatGrid.appendChild(seat);
+  }
+}
+
+function toggleSeat(label, el) {
+  if (selectedSeats.has(label)) {
+    selectedSeats.delete(label);
+    el.className = 'seat-cell seat-available';
+  } else {
+    selectedSeats.add(label);
+    el.className = 'seat-cell seat-selected';
+  }
+  updateSummary();
+}
+
+function updateSummary() {
+  const seats = Array.from(selectedSeats).sort();
+  document.getElementById('selectedSeats').textContent = seats.length > 0 ? seats.join(', ') : 'None';
+  document.getElementById('ticketCount').textContent = seats.length;
+  document.getElementById('totalAmt').textContent = 'Rs. ' + (seats.length * 1500).toLocaleString();
+}
+
+function goToScreen(num) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen' + num).classList.add('active');
+  if (num === 1) addLog('gateway', 'API-GATEWAY', 'GET /api/v1/events/getAllEvents routed to event-service');
+  if (num === 1) setTimeout(() => addLog('event', 'EVENT-SERVICE', 'Stream.filter() returned 3 events matching criteria'), 400);
+}
+
+function addLog(type, svc, msg) {
+  const entry = document.createElement('div');
+  entry.className = 'log-entry log-' + type;
+  entry.innerHTML = '<span class="log-svc">[' + svc + ']</span>' + msg;
+  logsDiv.appendChild(entry);
+  logsDiv.scrollTop = logsDiv.scrollHeight;
+}
+
+function confirmBooking() {
+  const seats = Array.from(selectedSeats).sort();
+  if (seats.length === 0) return;
+
+  document.getElementById('confirmSeats').textContent = seats.join(', ');
+
+  addLog('gateway', 'API-GATEWAY', 'POST /api/v1/bookings/create routed to booking-service');
+
+  setTimeout(() => addLog('booking', 'BOOKING-SERVICE', 'WebClient call to Event Service - validating ' + seats.length + ' seats'), 500);
+  setTimeout(() => addLog('event', 'EVENT-SERVICE', 'Seats validated. Available: ' + (40 - bookedSeats.size)), 1000);
+  setTimeout(() => addLog('booking', 'BOOKING-SERVICE', 'CompletableFuture.supplyAsync() - creating booking'), 1500);
+  setTimeout(() => addLog('booking', 'BOOKING-SERVICE', 'Booking saved to MongoDB - Status: PENDING'), 2000);
+  setTimeout(() => addLog('kafka', 'KAFKA-PRODUCER', 'Published to topic "booking-events": BOOKING_CREATED'), 2500);
+  setTimeout(() => addLog('booking', 'BOOKING-SERVICE', 'PUT /confirmBooking - Status changed to CONFIRMED'), 3000);
+  setTimeout(() => addLog('kafka', 'KAFKA-PRODUCER', 'Published: BOOKING_CONFIRMED for ' + seats.length + ' seats'), 3500);
+  setTimeout(() => addLog('notif', 'NOTIFICATION-SVC', 'Kafka Consumer received BOOKING_CONFIRMED'), 4000);
+  setTimeout(() => addLog('notif', 'NOTIFICATION-SVC', 'Message: "Booking CONFIRMED - ' + seats.length + ' seats - Rs.' + (seats.length*1500) + '"'), 4500);
+  setTimeout(() => addLog('success', 'NOTIFICATION-SVC', 'Notification saved to MongoDB successfully'), 5000);
+
+  setTimeout(() => {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen3').classList.add('active');
+  }, 3000);
+}
+
+function startAutoDemo() {
+  resetDemo();
+  const btn = document.getElementById('playBtn');
+  btn.textContent = 'Playing...';
+
+  // Show events screen with logs
+  setTimeout(() => {
+    addLog('gateway', 'API-GATEWAY', 'GET /api/v1/events/getAllEvents routed to event-service');
+  }, 500);
+  setTimeout(() => addLog('event', 'EVENT-SERVICE', 'Stream.filter() + Predicate.or() - returned 3 events'), 1000);
+
+  // Click on first event
+  setTimeout(() => goToScreen(2), 2500);
+
+  // Auto-select seats
+  setTimeout(() => {
+    const autoSeats = ['A3', 'A4', 'A5'];
+    autoSeats.forEach((label, i) => {
+      setTimeout(() => {
+        const cells = document.querySelectorAll('.seat-cell');
+        cells.forEach(cell => {
+          if (cell.dataset.label === label) {
+            toggleSeat(label, cell);
+          }
+        });
+      }, i * 400);
+    });
+  }, 3500);
+
+  // Confirm booking
+  setTimeout(() => confirmBooking(), 5500);
+
+  // Reset button
+  setTimeout(() => { btn.innerHTML = '&#9654; Play Again'; }, 11000);
+}
+
+function resetDemo() {
+  selectedSeats.clear();
+  logsDiv.innerHTML = '';
+  document.querySelectorAll('.seat-cell').forEach(cell => {
+    if (!bookedSeats.has(cell.dataset.label)) {
+      cell.className = 'seat-cell seat-available';
+    }
+  });
+  updateSummary();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen1').classList.add('active');
+  document.getElementById('playBtn').innerHTML = '&#9654; Auto Play Demo';
+}
+</script>
+
+</body>
+</html>
